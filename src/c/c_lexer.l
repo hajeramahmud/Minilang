@@ -1,5 +1,6 @@
 %{
 #include <stdio.h>
+#include "c_parser.tab.h"
 %}
 
 %option noyywrap
@@ -10,37 +11,29 @@ ID      {LETTER}({LETTER}|{DIGIT})*
 
 %%
 
-"int"       { printf("KEYWORD: %s\n", yytext); }
-"float"     { printf("KEYWORD: %s\n", yytext); }
-"char"      { printf("KEYWORD: %s\n", yytext); }
-"if"        { printf("KEYWORD: %s\n", yytext); }
-"else"      { printf("KEYWORD: %s\n", yytext); }
-"while"     { printf("KEYWORD: %s\n", yytext); }
-"return"    { printf("KEYWORD: %s\n", yytext); }
-"main"      { printf("KEYWORD: %s\n", yytext); }
-"print"     { printf("KEYWORD: %s\n", yytext); }
+"int"       { return INT; }
+"float"     { return FLOAT; }
+"char"      { return CHAR; }
+"if"        { return IF; }
+"else"      { return ELSE; }
+"while"     { return WHILE; }
+"return"    { return RETURN; }
+"print"     { return PRINT; }
 
-"=="|"!="|"<="|">="  { printf("RELATIONAL OPERATOR: %s\n", yytext); }
+"=="        { return EQ; }
+"!="        { return NE; }
+"<="        { return LE; }
+">="        { return GE; }
 
-"+"|"-"|"*"|"/"|"%"  { printf("ARITHMETIC OPERATOR: %s\n", yytext); }
+{DIGIT}+"."{DIGIT}+  { return FLOAT_NUMBER; }
+{DIGIT}+             { return NUMBER; }
+{ID}                 { return ID; }
 
-"<"|">"|"="           { printf("OPERATOR: %s\n", yytext); }
+[+\-*/%<>=;(),{}]    { return yytext[0]; }
 
-{DIGIT}+"."{DIGIT}+   { printf("FLOAT: %s\n", yytext); }
-{DIGIT}+              { printf("INTEGER: %s\n", yytext); }
-{ID}                  { printf("IDENTIFIER: %s\n", yytext); }
+"//".*               { /* Ignore comments */ }
+[ \t\r\n]+           { /* Ignore whitespace */ }
 
-[;(),{}]              { printf("DELIMITER: %s\n", yytext); }
-
-"//".*                { /* Ignore single-line comments */ }
-[ \t\r\n]+            { /* Ignore whitespace */ }
-
-.                     { printf("LEXICAL ERROR: %s\n", yytext); }
+.                    { printf("LEXICAL ERROR: %s\n", yytext); return yytext[0];}
 
 %%
-
-int main()
-{
-    yylex();
-    return 0;
-}
