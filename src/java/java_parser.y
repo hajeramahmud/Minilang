@@ -2,22 +2,64 @@
 %{
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 int yylex(void);
 void yyerror(const char *message);
 
 extern int yylineno;
 
+char declaredVariables[100][100];
+int variableCount = 0;
+int semanticErrors = 0;
+
+int declareVariable(const char *name)
+{
+    for (int i = 0; i < variableCount; i++)
+    {
+        if (strcmp(declaredVariables[i], name) == 0)
+        {
+            fprintf(stderr,
+                "Semantic Error at line %d: "
+                "Variable '%s' already declared.\n",
+                yylineno, name);
+
+            semanticErrors++;
+            return 0;
+        }
+    }
+
+    if (variableCount >= 100)
+    {
+        fprintf(stderr,
+            "Semantic Error: Symbol table is full.\n");
+
+        semanticErrors++;
+        return 0;
+    }
+
+    strcpy(declaredVariables[variableCount], name);
+    variableCount++;
+
+    return 1;
+}
+
 %}
 
 %define parse.error verbose
+
+%union {
+    char *text;
+}
 
 %token CLASS PUBLIC STATIC VOID
 %token INT FLOAT_TYPE CHAR BOOLEAN STRING
 %token IF ELSE WHILE TRUE FALSE
 %token PRINTLN
 
-%token IDENTIFIER NUMBER FLOAT_NUMBER
+%token <text> IDENTIFIER
+%token NUMBER FLOAT_NUMBER
+
 %token PLUS MINUS MULTIPLY DIVIDE MODULO ASSIGN
 
 %token EQUAL NOT_EQUAL
@@ -46,7 +88,10 @@ program:
     LBRACE statements RBRACE
     RBRACE
     {
-        printf("\nSyntax Analysis Successful!\n");
+        printf("\nJava program parsing completed.\n");
+        free($2);
+        free($7);
+        free($12);
     }
     ;
 
@@ -65,7 +110,15 @@ statement:
 
 declaration:
       data_type IDENTIFIER SEMICOLON
+      {
+          declareVariable($2);
+          free($2);
+      }
     | data_type IDENTIFIER ASSIGN expression SEMICOLON
+      {
+          declareVariable($2);
+          free($2);
+      }
     ;
 
 data_type:
@@ -77,6 +130,9 @@ data_type:
 
 assignment:
     IDENTIFIER ASSIGN expression SEMICOLON
+    {
+        free($1);
+    }
     ;
 
 print_statement:
@@ -84,12 +140,11 @@ print_statement:
     ;
 
 if_statement:
-    IF LPAREN condition RPAREN
-    LBRACE statements RBRACE
-    |
-    IF LPAREN condition RPAREN
-    LBRACE statements RBRACE
-    ELSE LBRACE statements RBRACE
+      IF LPAREN condition RPAREN
+      LBRACE statements RBRACE
+    | IF LPAREN condition RPAREN
+      LBRACE statements RBRACE
+      ELSE LBRACE statements RBRACE
     ;
 
 while_statement:
@@ -105,6 +160,9 @@ expression:
       NUMBER
     | FLOAT_NUMBER
     | IDENTIFIER
+      {
+          free($1);
+      }
     | TRUE
     | FALSE
     | LPAREN expression RPAREN
@@ -125,20 +183,31 @@ expression:
 
 void yyerror(const char *message)
 {
-    fprintf(stderr, "Syntax Error at line %d: %s\n",
-            yylineno, message);
+    fprintf(stderr,
+        "Syntax Error at line %d: %s\n",
+        yylineno, message);
 }
 
 int main(void)
 {
-    printf("\n===== JAVA SYNTAX ANALYSIS =====\n");
+    printf("\n===== JAVA SYNTAX AND SEMANTIC ANALYSIS =====\n");
 
     if (yyparse() == 0)
     {
-        printf("Program is syntactically valid.\n");
+        if (semanticErrors > 0)
+        {
+            printf("\nSemantic Analysis Failed: %d error(s).\n",
+                   semanticErrors);
+            return 1;
+        }
+
+        printf("\nSyntax Analysis Successful!\n");
+        printf("Semantic Analysis Successful!\n");
+
         return 0;
     }
 
-    printf("Program contains syntax errors.\n");
+    printf("\nProgram contains syntax errors.\n");
+
     return 1;
 }

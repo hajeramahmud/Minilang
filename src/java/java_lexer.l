@@ -3,6 +3,8 @@
 
 %{
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 #include "java_parser.tab.h"
 %}
 
@@ -35,7 +37,10 @@ FLOAT       {DIGIT}+"."{DIGIT}+
 
 {FLOAT}                 { return FLOAT_NUMBER; }
 {INTEGER}               { return NUMBER; }
-{IDENTIFIER}            { return IDENTIFIER; }
+{IDENTIFIER} {
+     yylval.text = strdup(yytext);
+     return IDENTIFIER;
+}
 
 "=="                    { return EQUAL; }
 "!="                    { return NOT_EQUAL; }
