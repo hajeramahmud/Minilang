@@ -1,5 +1,6 @@
 %{
 #include <stdio.h>
+#include <string.h>
 #include "c_parser.tab.h"
 %}
 
@@ -27,13 +28,23 @@ ID      {LETTER}({LETTER}|{DIGIT})*
 
 {DIGIT}+"."{DIGIT}+  { return FLOAT_NUMBER; }
 {DIGIT}+             { return NUMBER; }
-{ID}                 { return ID; }
+
+{ID} {
+    strcpy(yylval.name, yytext);
+    return ID;
+}
 
 [+\-*/%<>=;(),{}]    { return yytext[0]; }
 
 "//".*               { /* Ignore comments */ }
+
 [ \t\r\n]+           { /* Ignore whitespace */ }
 
-.                    { printf("LEXICAL ERROR: %s\n", yytext); return yytext[0];}
+\032                 { return 0; }
+
+. {
+    printf("LEXICAL ERROR: %s\n", yytext);
+    return yytext[0];
+}
 
 %%
