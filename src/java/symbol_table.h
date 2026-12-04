@@ -2,39 +2,76 @@
 #ifndef SYMBOL_TABLE_H
 #define SYMBOL_TABLE_H
 
-#include <iostream>
-#include <map>
-#include <string>
+#include <string.h>
 
-using namespace std;
+#define MAX_SYMBOLS 100
+#define MAX_NAME_LENGTH 100
 
-class SymbolTable {
-private:
-    map<string, string> symbols;
+typedef enum {
+    TYPE_INT,
+    TYPE_FLOAT,
+    TYPE_CHAR,
+    TYPE_BOOLEAN,
+    TYPE_ERROR
+} DataType;
 
-public:
-    bool declareVariable(string name, string type) {
-        if (symbols.find(name) != symbols.end()) {
-            cerr << "Semantic Error: Variable '"
-                 << name << "' already declared." << endl;
-            return false;
-        }
+typedef struct {
+    char names[MAX_SYMBOLS][MAX_NAME_LENGTH];
+    DataType types[MAX_SYMBOLS];
+    int count;
+} SymbolTable;
 
-        symbols[name] = type;
-        return true;
+static inline void initSymbolTable(SymbolTable *table)
+{
+    table->count = 0;
+}
+
+static inline int declareSymbol(
+    SymbolTable *table,
+    const char *name,
+    DataType type)
+{
+    for (int i = 0; i < table->count; i++)
+    {
+        if (strcmp(table->names[i], name) == 0)
+            return 0;
     }
 
-    bool isDeclared(string name) {
-        return symbols.find(name) != symbols.end();
+    if (table->count >= MAX_SYMBOLS ||
+        strlen(name) >= MAX_NAME_LENGTH)
+        return 0;
+
+    strcpy(table->names[table->count], name);
+    table->types[table->count] = type;
+    table->count++;
+
+    return 1;
+}
+
+static inline int isSymbolDeclared(
+    const SymbolTable *table,
+    const char *name)
+{
+    for (int i = 0; i < table->count; i++)
+    {
+        if (strcmp(table->names[i], name) == 0)
+            return 1;
     }
 
-    string getType(string name) {
-        if (isDeclared(name)) {
-            return symbols[name];
-        }
+    return 0;
+}
 
-        return "";
+static inline DataType getSymbolType(
+    const SymbolTable *table,
+    const char *name)
+{
+    for (int i = 0; i < table->count; i++)
+    {
+        if (strcmp(table->names[i], name) == 0)
+            return table->types[i];
     }
-};
+
+    return TYPE_ERROR;
+}
 
 #endif
