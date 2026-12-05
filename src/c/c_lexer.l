@@ -26,8 +26,15 @@ ID      {LETTER}({LETTER}|{DIGIT})*
 "<="        { return LE; }
 ">="        { return GE; }
 
-{DIGIT}+"."{DIGIT}+  { return FLOAT_NUMBER; }
-{DIGIT}+             { return NUMBER; }
+{DIGIT}+"."{DIGIT}+  {
+    strcpy(yylval.name, yytext);
+    return FLOAT_NUMBER;
+}
+
+{DIGIT}+ {
+    strcpy(yylval.name, yytext);
+    return NUMBER;
+}
 
 {ID} {
     strcpy(yylval.name, yytext);
