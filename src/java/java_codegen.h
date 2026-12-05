@@ -1,0 +1,54 @@
+
+#ifndef JAVA_CODEGEN_H
+#define JAVA_CODEGEN_H
+
+#include <string>
+#include <vector>
+
+class JavaCodeGenerator
+{
+private:
+    std::vector<std::string> instructions;
+    int tempCount;
+    int labelCount;
+
+public:
+    JavaCodeGenerator();
+
+    std::string newTemp();
+    std::string newLabel();
+
+    void emit(const std::string& instruction);
+
+    std::string generateArithmetic(
+        const std::string& left,
+        const std::string& operation,
+        const std::string& right
+    );
+
+    std::string generateComparison(
+        const std::string& left,
+        const std::string& operation,
+        const std::string& right
+    );
+
+    void generateAssignment(
+        const std::string& variable,
+        const std::string& value
+    );
+
+    void generatePrint(const std::string& value);
+
+    void generateLabel(const std::string& label);
+    void generateGoto(const std::string& label);
+
+    void generateIfFalseGoto(
+        const std::string& condition,
+        const std::string& label
+    );
+
+    void printTAC() const;
+    void reset();
+};
+
+#endif
