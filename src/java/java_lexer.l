@@ -13,6 +13,7 @@ LETTER      [a-zA-Z_]
 IDENTIFIER  {LETTER}({LETTER}|{DIGIT})*
 INTEGER     {DIGIT}+
 FLOAT       {DIGIT}+"."{DIGIT}+
+CHAR_LITERAL \'([^\\'\n]|\\[\\'nrt])\'
 
 %%
 
@@ -35,6 +36,11 @@ FLOAT       {DIGIT}+"."{DIGIT}+
 
 "System.out.println"    { return PRINTLN; }
 
+{CHAR_LITERAL} {
+    yylval.text = strdup(yytext);
+    return CHAR_LITERAL;
+}
+
 {FLOAT} {
     yylval.text = strdup(yytext);
     return FLOAT_NUMBER;
@@ -44,9 +50,10 @@ FLOAT       {DIGIT}+"."{DIGIT}+
     yylval.text = strdup(yytext);
     return NUMBER;
 }
+
 {IDENTIFIER} {
-     yylval.text = strdup(yytext);
-     return IDENTIFIER;
+    yylval.text = strdup(yytext);
+    return IDENTIFIER;
 }
 
 "=="                    { return EQUAL; }

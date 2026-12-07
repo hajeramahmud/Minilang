@@ -7,10 +7,16 @@ extern "C" {
 
 void tacReset(void);
 
-char *tacArithmetic(
+void tacDeclareVariable(
+    const char *variable,
+    int type
+);
+
+char *tacArithmeticTyped(
     const char *left,
     const char *operation,
-    const char *right
+    const char *right,
+    int resultType
 );
 
 char *tacComparison(
@@ -19,10 +25,21 @@ char *tacComparison(
     const char *right
 );
 
-void tacAssignment(const char *variable, const char *value);
+char *tacArithmetic(
+    const char *left,
+    const char *operation,
+    const char *right
+);
+
+void tacAssignment(
+    const char *variable,
+    const char *value
+);
+
 void tacPrintValue(const char *value);
 
 char *tacNewLabel(void);
+
 void tacGenerateLabel(const char *label);
 void tacGenerateGoto(const char *label);
 

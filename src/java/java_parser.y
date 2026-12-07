@@ -1,3 +1,4 @@
+
 %{
 #include <stdio.h>
 #include <stdlib.h>
@@ -24,7 +25,7 @@ int isNumeric(DataType type)
     return type == TYPE_INT || type == TYPE_FLOAT;
 }
 
-void declareVariable(const char *name, DataType type)
+int declareVariable(const char *name, DataType type)
 {
     if (!declareSymbol(&symbolTable, name, type))
     {
@@ -33,7 +34,10 @@ void declareVariable(const char *name, DataType type)
             yylineno, name);
 
         semanticErrors++;
+        return 0;
     }
+
+    return 1;
 }
 
 DataType getVariableType(const char *name)
@@ -183,10 +187,11 @@ ExprValue *makeArithmeticExpr(
     }
     else
     {
-        char *temp = tacArithmetic(
+        char *temp = tacArithmeticTyped(
             left->place,
             operation,
-            right->place
+            right->place,
+            (int)resultType
         );
 
         if (temp == NULL)
@@ -360,7 +365,7 @@ void freeWhileContext(WhileContext *context)
 %token IF ELSE WHILE TRUE FALSE
 %token PRINTLN
 
-%token <text> IDENTIFIER NUMBER FLOAT_NUMBER
+%token <text> IDENTIFIER NUMBER FLOAT_NUMBER CHAR_LITERAL
 
 %token PLUS MINUS MULTIPLY DIVIDE MODULO ASSIGN
 
@@ -428,7 +433,11 @@ statement:
 declaration:
     data_type IDENTIFIER SEMICOLON
     {
-        declareVariable($2, (DataType)$1);
+        if (declareVariable($2, (DataType)$1))
+        {
+            tacDeclareVariable($2, (int)$1);
+        }
+
         free($2);
     }
     |
@@ -440,14 +449,17 @@ declaration:
             $2
         );
 
-        declareVariable($2, (DataType)$1);
-
-        if ($4->type != TYPE_ERROR &&
-            ((DataType)$1 == $4->type ||
-             ((DataType)$1 == TYPE_FLOAT &&
-              $4->type == TYPE_INT)))
+        if (declareVariable($2, (DataType)$1))
         {
-            tacAssignment($2, $4->place);
+            tacDeclareVariable($2, (int)$1);
+
+            if ($4->type != TYPE_ERROR &&
+                ((DataType)$1 == $4->type ||
+                 ((DataType)$1 == TYPE_FLOAT &&
+                  $4->type == TYPE_INT)))
+            {
+                tacAssignment($2, $4->place);
+            }
         }
 
         free($2);
@@ -630,6 +642,12 @@ expression:
           free($1);
       }
     |
+      CHAR_LITERAL
+      {
+          $$ = makeExpr(TYPE_CHAR, $1);
+          free($1);
+      }
+    |
       IDENTIFIER
       {
           DataType type = getVariableType($1);
@@ -749,10 +767,7 @@ int main(void)
         printf("\nSyntax Analysis Successful!\n");
         printf("Semantic Analysis Successful!\n");
 
-        // Display original TAC
         tacDisplay();
-
-        // Display optimized TAC
         tacOptimizeDisplay();
 
         return 0;

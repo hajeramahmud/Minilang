@@ -3,11 +3,14 @@
 
 #include <string>
 #include <vector>
+#include <unordered_map>
 
 class JavaCodeGenerator
 {
 private:
     std::vector<std::string> instructions;
+    std::unordered_map<std::string, int> variableTypes;
+
     int tempCount;
     int labelCount;
 
@@ -19,10 +22,16 @@ public:
 
     void emit(const std::string& instruction);
 
+    void registerVariableType(
+        const std::string& variable,
+        int type
+    );
+
     std::string generateArithmetic(
         const std::string& left,
         const std::string& operation,
-        const std::string& right
+        const std::string& right,
+        int resultType
     );
 
     std::string generateComparison(
@@ -47,6 +56,9 @@ public:
     );
 
     const std::vector<std::string>& getInstructions() const;
+
+    const std::unordered_map<std::string, int>&
+    getVariableTypes() const;
 
     void printTAC() const;
     void reset();
