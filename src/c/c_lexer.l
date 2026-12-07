@@ -26,7 +26,10 @@ ID      {LETTER}({LETTER}|{DIGIT})*
 "<="        { return LE; }
 ">="        { return GE; }
 
-{DIGIT}+"."{DIGIT}+  {
+"&&"        { return AND; }
+"||"        { return OR; }
+
+{DIGIT}+"."{DIGIT}+ {
     strcpy(yylval.name, yytext);
     return FLOAT_NUMBER;
 }
@@ -41,13 +44,21 @@ ID      {LETTER}({LETTER}|{DIGIT})*
     return ID;
 }
 
-[+\-*/%<>=;(),{}]    { return yytext[0]; }
+[+\-*/%<>=;(),{}] {
+    return yytext[0];
+}
 
-"//".*               { /* Ignore comments */ }
+"//".* {
+    /* Ignore comments */
+}
 
-[ \t\r\n]+           { /* Ignore whitespace */ }
+[ \t\r\n]+ {
+    /* Ignore whitespace */
+}
 
-\032                 { return 0; }
+\032 {
+    return 0;
+}
 
 . {
     printf("LEXICAL ERROR: %s\n", yytext);
