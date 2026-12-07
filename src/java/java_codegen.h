@@ -1,4 +1,3 @@
-
 #ifndef JAVA_CODEGEN_H
 #define JAVA_CODEGEN_H
 
@@ -46,6 +45,8 @@ public:
         const std::string& condition,
         const std::string& label
     );
+
+    const std::vector<std::string>& getInstructions() const;
 
     void printTAC() const;
     void reset();

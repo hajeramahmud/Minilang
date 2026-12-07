@@ -1,5 +1,6 @@
 #include "java_codegen.h"
 #include "java_codegen_bridge.h"
+#include "java_optimizer.h"
 
 #include <iostream>
 #include <string>
@@ -89,6 +90,11 @@ void JavaCodeGenerator::generateIfFalseGoto(
     const string& label)
 {
     emit("IF_FALSE_GOTO " + condition + ", " + label);
+}
+
+const vector<string>& JavaCodeGenerator::getInstructions() const
+{
+    return instructions;
 }
 
 void JavaCodeGenerator::printTAC() const
@@ -203,8 +209,27 @@ extern "C" void tacGenerateIfFalseGoto(
     generator.generateIfFalseGoto(condition, label);
 }
 
-// Display generated TAC
+// Display original TAC
 extern "C" void tacDisplay(void)
 {
     generator.printTAC();
+}
+
+// =====================================
+// TAC Optimization Integration
+// =====================================
+
+extern "C" void tacOptimizeDisplay(void)
+{
+    JavaTACOptimizer optimizer;
+
+    vector<string> optimized =
+        optimizer.optimize(generator.getInstructions());
+
+    cout << "\n===== OPTIMIZED JAVA THREE ADDRESS CODE =====\n";
+
+    for (const string& instruction : optimized)
+    {
+        cout << instruction << endl;
+    }
 }

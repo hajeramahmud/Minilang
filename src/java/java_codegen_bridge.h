@@ -32,6 +32,7 @@ void tacGenerateIfFalseGoto(
 );
 
 void tacDisplay(void);
+void tacOptimizeDisplay(void);
 
 #ifdef __cplusplus
 }

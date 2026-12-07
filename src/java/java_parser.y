@@ -749,7 +749,11 @@ int main(void)
         printf("\nSyntax Analysis Successful!\n");
         printf("Semantic Analysis Successful!\n");
 
+        // Display original TAC
         tacDisplay();
+
+        // Display optimized TAC
+        tacOptimizeDisplay();
 
         return 0;
     }
