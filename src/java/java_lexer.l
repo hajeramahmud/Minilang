@@ -35,8 +35,15 @@ FLOAT       {DIGIT}+"."{DIGIT}+
 
 "System.out.println"    { return PRINTLN; }
 
-{FLOAT}                 { return FLOAT_NUMBER; }
-{INTEGER}               { return NUMBER; }
+{FLOAT} {
+    yylval.text = strdup(yytext);
+    return FLOAT_NUMBER;
+}
+
+{INTEGER} {
+    yylval.text = strdup(yytext);
+    return NUMBER;
+}
 {IDENTIFIER} {
      yylval.text = strdup(yytext);
      return IDENTIFIER;
