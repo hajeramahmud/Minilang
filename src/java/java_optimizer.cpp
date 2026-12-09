@@ -70,6 +70,7 @@ bool JavaTACOptimizer::foldExpression(
     const string& right,
     string& result)
 {
+    // Comparison operations
     if (operation == "==" || operation == "!=" ||
         operation == "<"  || operation == "<=" ||
         operation == ">"  || operation == ">=")
@@ -146,10 +147,24 @@ bool JavaTACOptimizer::foldExpression(
 
     ostringstream output;
 
+    // Preserve floating-point representation.
+    // Example: 2.5 * 2 becomes 5.0, not 5.
+
+    bool floatingPointExpression =
+        left.find_first_of(".eE") != string::npos ||
+        right.find_first_of(".eE") != string::npos;
+
     if (floor(answer) == answer)
-        output << fixed << setprecision(0) << answer;
+    {
+        if (floatingPointExpression)
+            output << fixed << setprecision(1) << answer;
+        else
+            output << fixed << setprecision(0) << answer;
+    }
     else
+    {
         output << setprecision(12) << answer;
+    }
 
     result = output.str();
 
