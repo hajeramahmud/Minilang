@@ -69,6 +69,8 @@ It does not currently support classes, functions, arrays, pointers, loops, or co
 - `cpp_compiler.hpp`: Compiler data structures and declarations
 - `cpp_compiler.cpp`: Core compiler functions
 - `cpp_lexer.l`: Flex lexical analyzer
+- `cpp_parser.y`: Bison syntax analyzer
+- `main.cpp`: Main compiler driver
 
 ## How to Build and Run
 
