@@ -1,0 +1,31 @@
+name: C++ Compiler Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Get repository
+        uses: actions/checkout@v4
+
+      - name: Install Flex and Bison
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flex bison g++
+
+      - name: Build C++ Compiler
+        working-directory: src/cpp
+        run: |
+          bison -d -o cpp_parser.tab.cpp cpp_parser.y
+          flex -o cpp_lexer.yy.cpp cpp_lexer.l
+          g++ -std=c++17 main.cpp cpp_compiler.cpp cpp_parser.tab.cpp cpp_lexer.yy.cpp -o cpp_compiler
+
+      - name: Run C++ Example
+        working-directory: src/cpp
+        run: ./cpp_compiler ../../examples/cpp/basic.cpp
