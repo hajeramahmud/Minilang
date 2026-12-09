@@ -20,11 +20,6 @@ IDENTIFIER  {LETTER}({LETTER}|{DIGIT})*
 "double"        { return FLOAT; }
 "print"         { return PRINT; }
 
-"=="            { return EQ; }
-"!="            { return NE; }
-"<="            { return LE; }
-">="            { return GE; }
-
 {DIGIT}+"."{DIGIT}+ {
     yylval.text = new std::string(yytext);
     return FLOAT_NUMBER;
