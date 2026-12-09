@@ -69,5 +69,21 @@ It does not currently support classes, functions, arrays, pointers, loops, or co
 - `cpp_compiler.hpp`: Compiler data structures and declarations
 - `cpp_compiler.cpp`: Core compiler functions
 - `cpp_lexer.l`: Flex lexical analyzer
+
+## How to Build and Run
+
+Run these commands from the `src/cpp` directory.
+
+1. Generate the parser:
+   `bison -d -o cpp_parser.tab.cpp cpp_parser.y`
+
+2. Generate the lexer:
+   `flex -o cpp_lexer.yy.cpp cpp_lexer.l`
+
+3. Compile:
+   `g++ -std=c++17 main.cpp cpp_compiler.cpp cpp_parser.tab.cpp cpp_lexer.yy.cpp -o cpp_compiler`
+
+4. Run the example:
+   `./cpp_compiler ../../examples/cpp/basic.cpp`
 - `cpp_parser.y`: Bison syntax analyzer
 - `main.cpp`: Main compiler driver
