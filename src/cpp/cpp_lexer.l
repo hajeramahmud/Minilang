@@ -1,6 +1,6 @@
 
 %{
-#include "cpp_parser.tab.h"
+#include "cpp_parser.tab.hpp"
 #include <cstdlib>
 #include <cstring>
 #include <iostream>
