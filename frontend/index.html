@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>MiniLang Compiler</title>
+
+    <link rel="stylesheet" href="css/style.css">
+
+</head>
+
+<body>
+
+    <!-- HEADER -->
+    <header class="header">
+
+        <div class="logo">
+            <span class="logo-icon">&lt;/&gt;</span>
+            <h2>MiniLang</h2>
+        </div>
+
+        <nav>
+            <a href="#">Home</a>
+            <a href="#">Compiler</a>
+            <a href="#">About</a>
+        </nav>
+
+        <div class="header-status">
+            <span class="status-dot"></span>
+            Compiler Online
+        </div>
+
+    </header>
+
+    <!-- MAIN CONTAINER -->
+    <main class="container">
+
+        <!-- WELCOME SECTION -->
+        <section class="welcome">
+
+            <p class="subtitle">ONLINE COMPILER PLATFORM</p>
+
+            <h1>Write. Compile. Execute.</h1>
+
+            <p>
+                Write your code and run it using MiniLang Compiler.
+            </p>
+
+        </section>
+
+        <!-- TOOLBAR -->
+        <section class="toolbar">
+
+            <div class="language-box">
+
+                <label for="language">Language:</label>
+
+                <select id="language">
+                    <option value="c">C</option>
+                    <option value="cpp">C++</option>
+                    <option value="java">Java</option>
+                </select>
+
+            </div>
+
+            <div class="actions">
+
+                <button id="clearBtn" class="clear-btn">
+                    Clear
+                </button>
+
+                <button id="runBtn" class="run-btn">
+                    ▶ Run Code
+                </button>
+
+            </div>
+
+        </section>
+
+        <!-- CODE EDITOR -->
+        <section class="editor-section">
+
+            <div class="panel-header">
+
+                <span>Code Editor</span>
+
+                <span id="fileName">main.c</span>
+
+            </div>
+
+            <div id="codeEditor"></div>
+
+        </section>
+
+        <!-- OUTPUT SECTION -->
+        <section class="output-section">
+
+            <div class="output-header">
+
+                <div class="output-title">
+                    <span class="terminal-icon">&gt;_</span>
+                    <span>Program Output</span>
+                    <span class="output-label">CONSOLE</span>
+                </div>
+
+                <div class="output-actions">
+
+                    <span id="outputStatus" class="output-status">
+                        Ready
+                    </span>
+
+                    <button
+                        id="clearOutputBtn"
+                        class="clear-output-btn"
+                        type="button">
+                        Clear Output
+                    </button>
+
+                </div>
+
+            </div>
+
+            <div class="output-body">
+
+                <pre id="output">Your program output will appear here...</pre>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer>
+        <p>MiniLang Compiler | CSE Project 2026</p>
+    </footer>
+
+    <!-- MONACO EDITOR CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs/loader.min.js"></script>
+
+    <!-- JAVASCRIPT -->
+    <script src="js/script.js"></script>
+
+</body>
+
+</html>
