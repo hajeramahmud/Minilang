@@ -3,3 +3,8 @@ output/
 backup/
 *.exe
 *.o
+# Backend dependencies
+backend/node_modules/
+
+# Backend logs
+backend/*.log
