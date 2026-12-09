@@ -748,6 +748,11 @@ void yyerror(const char *message)
 
 int main(void)
 {
+    // Remove output from any previous successful compilation.
+    // This prevents an old generated Java file from being
+    // mistaken for the output of the current source program.
+    remove("output/GeneratedProgram.java");
+
     initSymbolTable(&symbolTable);
 
     tacReset();
