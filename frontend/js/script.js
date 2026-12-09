@@ -1,8 +1,11 @@
+
 // =====================================
 // MINILANG COMPILER - JAVASCRIPT
 // =====================================
 
 let editor = null;
+
+const API_URL = 'http://localhost:5000/api/compile';
 
 
 // =====================================
@@ -46,21 +49,22 @@ require.config({
     }
 });
 
-
 require(['vs/editor/editor.main'], function () {
 
     editor = monaco.editor.create(
         document.getElementById('codeEditor'),
         {
-            value: '// Write your C code here\n',
+            value: '// Write your code here\n',
             language: 'c',
             theme: 'vs-dark',
             automaticLayout: true,
             fontSize: 15,
             fontFamily: 'Consolas, monospace',
+
             minimap: {
                 enabled: false
             },
+
             scrollBeyondLastLine: false,
             tabSize: 4,
             wordWrap: 'on',
@@ -142,10 +146,12 @@ document.getElementById('clearOutputBtn').addEventListener('click', function () 
 
 
 // =====================================
-// RUN BUTTON
+// RUN BUTTON - BACKEND API
 // =====================================
 
-document.getElementById('runBtn').addEventListener('click', function () {
+document.getElementById('runBtn').addEventListener('click', async function () {
+
+    const runButton = this;
 
     if (!editor) {
 
@@ -156,6 +162,7 @@ document.getElementById('runBtn').addEventListener('click', function () {
     }
 
     const code = editor.getValue();
+    const language = languageSelect.value;
 
     if (code.trim() === '') {
 
@@ -165,9 +172,73 @@ document.getElementById('runBtn').addEventListener('click', function () {
         return;
     }
 
-    output.textContent =
-        'Backend connection is not ready yet.';
+    if (!['java', 'c', 'cpp'].includes(language)) {
 
-    outputStatus.textContent = 'Not Connected';
+        output.textContent = 'Unsupported programming language.';
+        outputStatus.textContent = 'Error';
+
+        return;
+    }
+
+    output.textContent = 'Compiling...';
+    outputStatus.textContent = 'Compiling';
+
+    runButton.disabled = true;
+
+    try {
+
+        const response = await fetch(API_URL, {
+
+            method: 'POST',
+
+            headers: {
+                'Content-Type': 'application/json'
+            },
+
+            body: JSON.stringify({
+                language: language,
+                code: code
+            })
+
+        });
+
+        const result = await response.json();
+
+        // Compilation failed
+        if (!response.ok || !result.success) {
+
+            output.textContent =
+                result.error ||
+                result.details ||
+                'Compilation failed. Please check your code.';
+
+            outputStatus.textContent = 'Failed';
+
+            return;
+        }
+
+        // Show ONLY program output
+        output.textContent =
+            result.output && result.output.trim() !== ''
+                ? result.output.trim()
+                : 'Program executed successfully with no output.';
+
+        outputStatus.textContent = 'Success';
+
+    } catch (error) {
+
+        output.textContent =
+            'Could not connect to the backend.\n\n' +
+            'Please make sure the backend server is running at http://localhost:5000';
+
+        outputStatus.textContent = 'Connection Error';
+
+        console.error('Backend Error:', error);
+
+    } finally {
+
+        runButton.disabled = false;
+
+    }
 
 });

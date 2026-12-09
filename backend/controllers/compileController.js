@@ -1,9 +1,11 @@
 
-const express = require('express');
 const { spawn } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+
+const PROJECT_ROOT = path.resolve(__dirname, '../..');
+const MAX_OUTPUT = 1024 * 1024;
 
 const runProcess = (command, args, options = {}) => {
     return new Promise((resolve, reject) => {
@@ -17,27 +19,30 @@ const runProcess = (command, args, options = {}) => {
         let stderr = '';
         let settled = false;
 
-        const maxOutput = 1024 * 1024;
-
-        const timer = setTimeout(() => {
-            child.kill();
-            finish(new Error('Process timed out.'));
-        }, options.timeout || 10000);
-
         const finish = (error, result) => {
             if (settled) return;
 
             settled = true;
             clearTimeout(timer);
 
-            if (error) reject(error);
-            else resolve(result);
+            if (error) {
+                error.stdout = stdout;
+                error.stderr = stderr;
+                reject(error);
+            } else {
+                resolve(result);
+            }
         };
+
+        const timer = setTimeout(() => {
+            child.kill();
+            finish(new Error('Process timed out.'));
+        }, options.timeout || 10000);
 
         child.stdout.on('data', data => {
             stdout += data.toString();
 
-            if (stdout.length > maxOutput) {
+            if (stdout.length > MAX_OUTPUT) {
                 child.kill();
                 finish(new Error('Output limit exceeded.'));
             }
@@ -46,7 +51,7 @@ const runProcess = (command, args, options = {}) => {
         child.stderr.on('data', data => {
             stderr += data.toString();
 
-            if (stderr.length > maxOutput) {
+            if (stderr.length > MAX_OUTPUT) {
                 child.kill();
                 finish(new Error('Error output limit exceeded.'));
             }
@@ -58,33 +63,34 @@ const runProcess = (command, args, options = {}) => {
 
         child.on('close', code => {
             if (code !== 0) {
-                const error = new Error(
-                    stderr || stdout || `Process exited with code ${code}`
+                finish(
+                    new Error(
+                        stderr || stdout || `Process exited with code ${code}`
+                    )
                 );
-
-                error.stdout = stdout;
-                error.stderr = stderr;
-
-                finish(error);
                 return;
             }
 
             finish(null, { stdout, stderr });
         });
 
-        if (options.input) {
-            child.stdin.end(options.input);
-        } else {
-            child.stdin.end();
-        }
+        child.stdin.end(options.input || '');
     });
 };
 
-const compileJava = async (code) => {
-    const projectRoot = path.resolve(__dirname, '../..');
+const createWorkspace = async (prefix) => {
+    return fs.promises.mkdtemp(
+        path.join(os.tmpdir(), prefix)
+    );
+};
 
+// =====================================
+// Java Compiler
+// =====================================
+
+const compileJava = async (code) => {
     const parserPath = path.join(
-        projectRoot,
+        PROJECT_ROOT,
         'build',
         'java_parser.exe'
     );
@@ -93,9 +99,7 @@ const compileJava = async (code) => {
         throw new Error('Java compiler executable not found. Build it first.');
     }
 
-    const workspace = await fs.promises.mkdtemp(
-        path.join(os.tmpdir(), 'minilang-java-')
-    );
+    const workspace = await createWorkspace('minilang-java-');
 
     try {
         await fs.promises.mkdir(
@@ -119,9 +123,10 @@ const compileJava = async (code) => {
         );
 
         if (!fs.existsSync(generatedFile)) {
-            throw new Error(
-                'Java target code generation failed.'
-            );
+            const error = new Error('Java target code generation failed.');
+            error.stdout = parserResult.stdout;
+            error.stderr = parserResult.stderr;
+            throw error;
         }
 
         await runProcess(
@@ -157,6 +162,177 @@ const compileJava = async (code) => {
     }
 };
 
+// =====================================
+// C Compiler
+// =====================================
+
+const compileC = async (code) => {
+    const compilerPath = path.join(
+        PROJECT_ROOT,
+        'build',
+        'c_compiler.exe'
+    );
+
+    if (!fs.existsSync(compilerPath)) {
+        throw new Error('C compiler executable not found. Build it first.');
+    }
+
+    const workspace = await createWorkspace('minilang-c-');
+
+    try {
+        const parserResult = await runProcess(
+            compilerPath,
+            [],
+            {
+                cwd: workspace,
+                input: code,
+                timeout: 10000
+            }
+        );
+
+        const generatedFile = path.join(
+            workspace,
+            'generated_c.c'
+        );
+
+        if (!fs.existsSync(generatedFile)) {
+            const error = new Error(
+                'C compilation failed. Check syntax and semantic errors.'
+            );
+
+            error.stdout = parserResult.stdout;
+            error.stderr = parserResult.stderr;
+            throw error;
+        }
+
+        await runProcess(
+            'gcc',
+            ['generated_c.c', '-o', 'generated_c.exe'],
+            {
+                cwd: workspace,
+                timeout: 15000
+            }
+        );
+
+        const executionResult = await runProcess(
+            path.join(workspace, 'generated_c.exe'),
+            [],
+            {
+                cwd: workspace,
+                timeout: 10000
+            }
+        );
+
+        return {
+            success: true,
+            language: 'c',
+            compilerOutput: parserResult.stdout,
+            output: executionResult.stdout,
+            errors: executionResult.stderr
+        };
+    } finally {
+        await fs.promises.rm(workspace, {
+            recursive: true,
+            force: true
+        });
+    }
+};
+
+// =====================================
+// C++ Compiler
+// =====================================
+
+const compileCpp = async (code) => {
+    const compilerPath = path.join(
+        PROJECT_ROOT,
+        'build',
+        'cpp_compiler.exe'
+    );
+
+    if (!fs.existsSync(compilerPath)) {
+        throw new Error('C++ compiler executable not found. Build it first.');
+    }
+
+    const workspace = await createWorkspace('minilang-cpp-');
+
+    try {
+        const sourceFile = path.join(
+            workspace,
+            'input.cpp'
+        );
+
+        await fs.promises.writeFile(
+            sourceFile,
+            code,
+            'utf8'
+        );
+
+        const parserResult = await runProcess(
+            compilerPath,
+            [sourceFile],
+            {
+                cwd: workspace,
+                timeout: 10000
+            }
+        );
+
+        const generatedFile = path.join(
+            workspace,
+            'generated_cpp.cpp'
+        );
+
+        if (!fs.existsSync(generatedFile)) {
+            const error = new Error(
+                'C++ compilation failed. Check syntax and semantic errors.'
+            );
+
+            error.stdout = parserResult.stdout;
+            error.stderr = parserResult.stderr;
+            throw error;
+        }
+
+        await runProcess(
+            'g++',
+            [
+                '-std=c++17',
+                'generated_cpp.cpp',
+                '-o',
+                'generated_cpp.exe'
+            ],
+            {
+                cwd: workspace,
+                timeout: 15000
+            }
+        );
+
+        const executionResult = await runProcess(
+            path.join(workspace, 'generated_cpp.exe'),
+            [],
+            {
+                cwd: workspace,
+                timeout: 10000
+            }
+        );
+
+        return {
+            success: true,
+            language: 'cpp',
+            compilerOutput: parserResult.stdout,
+            output: executionResult.stdout,
+            errors: executionResult.stderr
+        };
+    } finally {
+        await fs.promises.rm(workspace, {
+            recursive: true,
+            force: true
+        });
+    }
+};
+
+// =====================================
+// Main Compile API
+// =====================================
+
 const compileCode = async (req, res) => {
     const { language, code } = req.body || {};
 
@@ -179,26 +355,37 @@ const compileCode = async (req, res) => {
         });
     }
 
-    const selectedLanguage = language.toLowerCase();
-
-    if (selectedLanguage !== 'java') {
-        return res.status(501).json({
+    if (code.length > 100000) {
+        return res.status(413).json({
             success: false,
-            language: selectedLanguage,
-            message: 'Compiler integration is not completed yet'
+            error: 'Source code is too large.'
         });
     }
 
+    const selectedLanguage = language.toLowerCase();
+
     try {
-        const result = await compileJava(code);
+        let result;
+
+        if (selectedLanguage === 'java') {
+            result = await compileJava(code);
+        } else if (selectedLanguage === 'c') {
+            result = await compileC(code);
+        } else if (selectedLanguage === 'cpp') {
+            result = await compileCpp(code);
+        }
 
         return res.status(200).json(result);
+
     } catch (error) {
-        console.error('Java Compilation Error:', error.message);
+        console.error(
+            `${selectedLanguage.toUpperCase()} Compilation Error:`,
+            error.message
+        );
 
         return res.status(400).json({
             success: false,
-            language: 'java',
+            language: selectedLanguage,
             error: error.message,
             compilerOutput: error.stdout || '',
             details: error.stderr || ''
