@@ -1,0 +1,7 @@
+int x = 10;
+
+if (x > 5) {
+    print(100);
+} else {
+    print(200);
+}
