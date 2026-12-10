@@ -19,6 +19,10 @@ IDENTIFIER  {LETTER}({LETTER}|{DIGIT})*
 "float"         { return FLOAT; }
 "double"        { return FLOAT; }
 "print"         { return PRINT; }
+"if"            { return IF; }
+"else"          { return ELSE; }
+"while"         { return WHILE; }
+"class"         { return CLASS; }
 
 {DIGIT}+"."{DIGIT}+ {
     yylval.text = new std::string(yytext);
@@ -35,16 +39,14 @@ IDENTIFIER  {LETTER}({LETTER}|{DIGIT})*
     return ID;
 }
 
-[+\-*/=<>;(),{}] {
+[+\-*/=<>;(),{}\[\]] {
     return yytext[0];
 }
 
 "//".* {
-    /* Ignore single-line comments. */
 }
 
 [ \t\r\n]+ {
-    /* Ignore whitespace. */
 }
 
 . {
@@ -55,3 +57,4 @@ IDENTIFIER  {LETTER}({LETTER}|{DIGIT})*
 }
 
 %%
+
