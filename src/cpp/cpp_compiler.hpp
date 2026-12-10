@@ -10,6 +10,7 @@
 struct Symbol {
     std::string name;
     std::string type;
+    int arraySize = 0;
 };
 
 struct Expression {
@@ -27,19 +28,27 @@ struct Instruction {
 class Compiler {
 public:
     std::unordered_map<std::string, Symbol> symbols;
+    std::unordered_map<std::string, std::vector<Symbol>> classes;
     std::vector<Instruction> tac;
+
     int temporaryCount = 0;
+    int labelCount = 0;
     int semanticErrors = 0;
     int syntaxErrors = 0;
 
     bool declareVariable(const std::string& name,
                          const std::string& type);
 
+    bool declareArray(const std::string& name,
+                      const std::string& type,
+                      int size);
+
     bool checkVariable(const std::string& name);
 
     std::string getVariableType(const std::string& name);
 
     std::string newTemporary();
+    std::string newLabel();
 
     void addInstruction(const std::string& result,
                         const std::string& arg1,
@@ -47,7 +56,6 @@ public:
                         const std::string& arg2);
 
     void printTAC();
-
     void optimize();
 
     void generateTargetCode(const std::string& filename);
@@ -57,3 +65,4 @@ extern Compiler compiler;
 extern FILE* yyin;
 
 #endif
+
