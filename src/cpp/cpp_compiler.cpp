@@ -1,256 +1,172 @@
 
 #include "cpp_compiler.hpp"
-
 #include <iostream>
 #include <fstream>
-#include <sstream>
-#include <iomanip>
 #include <cstdlib>
-#include <cmath>
 
 Compiler compiler;
 
-// Check whether a string represents a number.
-static bool isNumber(const std::string& value, double& number)
-{
-    if (value.empty()) {
-        return false;
-    }
-
+static bool isNumber(const std::string& value) {
+    if (value.empty()) return false;
     char* end = nullptr;
-    number = std::strtod(value.c_str(), &end);
-
+    std::strtod(value.c_str(), &end);
     return end != value.c_str() && *end == '\0';
 }
 
-// Declare a variable and check for duplicate declarations.
 bool Compiler::declareVariable(const std::string& name,
-                               const std::string& type)
-{
-    if (symbols.find(name) != symbols.end()) {
-        std::cerr << "Semantic Error: Variable '"
-                  << name << "' is already declared.\n";
-
+                               const std::string& type) {
+    if (symbols.count(name)) {
         semanticErrors++;
+        std::cerr << "Semantic Error: Variable already declared: " << name << "\n";
         return false;
     }
 
-    Symbol symbol;
-    symbol.name = name;
-    symbol.type = type;
-
-    symbols[name] = symbol;
-
+    symbols[name] = {name, type, 0};
     return true;
 }
 
-// Check whether a variable has been declared.
-bool Compiler::checkVariable(const std::string& name)
-{
-    if (symbols.find(name) == symbols.end()) {
-        std::cerr << "Semantic Error: Variable '"
-                  << name << "' is not declared.\n";
-
+bool Compiler::declareArray(const std::string& name,
+                            const std::string& type,
+                            int size) {
+    if (size <= 0 || symbols.count(name)) {
         semanticErrors++;
+        std::cerr << "Semantic Error: Invalid or duplicate array: " << name << "\n";
         return false;
     }
 
+    symbols[name] = {name, type, size};
     return true;
 }
 
-// Return the declared type of a variable.
-std::string Compiler::getVariableType(const std::string& name)
-{
-    auto it = symbols.find(name);
+bool Compiler::checkVariable(const std::string& name) {
+    return symbols.count(name) > 0;
+}
 
-    if (it == symbols.end()) {
+std::string Compiler::getVariableType(const std::string& name) {
+    if (!checkVariable(name)) {
+        semanticErrors++;
+        std::cerr << "Semantic Error: Undeclared variable: " << name << "\n";
         return "";
     }
-
-    return it->second.type;
+    return symbols[name].type;
 }
 
-// Generate a new temporary variable.
-std::string Compiler::newTemporary()
-{
-    temporaryCount++;
-
-    return "temp" + std::to_string(temporaryCount);
+std::string Compiler::newTemporary() {
+    return "t" + std::to_string(++temporaryCount);
 }
 
-// Add one three-address-code instruction.
+std::string Compiler::newLabel() {
+    return "L" + std::to_string(++labelCount);
+}
+
 void Compiler::addInstruction(const std::string& result,
                               const std::string& arg1,
                               const std::string& op,
-                              const std::string& arg2)
-{
-    Instruction instruction;
-
-    instruction.result = result;
-    instruction.arg1 = arg1;
-    instruction.op = op;
-    instruction.arg2 = arg2;
-
-    tac.push_back(instruction);
+                              const std::string& arg2) {
+    tac.push_back({result, arg1, op, arg2});
 }
 
-// Display the generated three-address code.
-void Compiler::printTAC()
-{
-    std::cout << "\nThree Address Code:\n";
-
+void Compiler::printTAC() {
     for (const auto& instruction : tac) {
-
-        if (instruction.op.empty()) {
-            std::cout << instruction.result
-                      << " = "
-                      << instruction.arg1
-                      << "\n";
-        }
-        else if (instruction.op == "print") {
-            std::cout << "print "
-                      << instruction.arg1
-                      << "\n";
-        }
-        else {
-            std::cout << instruction.result
-                      << " = "
-                      << instruction.arg1
-                      << " "
-                      << instruction.op
-                      << " "
-                      << instruction.arg2
-                      << "\n";
+        if (instruction.op == "label") {
+            std::cout << instruction.result << ":\n";
+        } else if (instruction.op == "goto") {
+            std::cout << "goto " << instruction.result << "\n";
+        } else if (instruction.op == "ifFalse") {
+            std::cout << "ifFalse " << instruction.arg1
+                      << " goto " << instruction.result << "\n";
+        } else if (instruction.op == "print") {
+            std::cout << "print " << instruction.arg1 << "\n";
+        } else if (instruction.op == "=") {
+            std::cout << instruction.result << " = " << instruction.arg1 << "\n";
+        } else if (instruction.op == "array") {
+            std::cout << instruction.result << " = "
+                      << instruction.arg1 << "[" << instruction.arg2 << "]\n";
+        } else {
+            std::cout << instruction.result << " = "
+                      << instruction.arg1 << " " << instruction.op << " "
+                      << instruction.arg2 << "\n";
         }
     }
 }
 
-// Perform constant folding optimization.
-void Compiler::optimize()
-{
-    std::cout << "\nRunning constant folding optimization...\n";
-
+void Compiler::optimize() {
     for (auto& instruction : tac) {
+        if (instruction.op == "+" || instruction.op == "-" ||
+            instruction.op == "*" || instruction.op == "/") {
+            if (isNumber(instruction.arg1) && isNumber(instruction.arg2)) {
+                double a = std::stod(instruction.arg1);
+                double b = std::stod(instruction.arg2);
+                double result = 0;
 
-        if (instruction.op.empty() ||
-            instruction.op == "print") {
-            continue;
-        }
+                if (instruction.op == "+") result = a + b;
+                if (instruction.op == "-") result = a - b;
+                if (instruction.op == "*") result = a * b;
+                if (instruction.op == "/" && b != 0) result = a / b;
 
-        double left = 0;
-        double right = 0;
-
-        bool leftIsNumber = isNumber(instruction.arg1, left);
-        bool rightIsNumber = isNumber(instruction.arg2, right);
-
-        if (!leftIsNumber || !rightIsNumber) {
-            continue;
-        }
-
-        double result = 0;
-        bool canFold = true;
-
-        if (instruction.op == "+") {
-            result = left + right;
-        }
-        else if (instruction.op == "-") {
-            result = left - right;
-        }
-        else if (instruction.op == "*") {
-            result = left * right;
-        }
-        else if (instruction.op == "/") {
-            if (right == 0) {
-                std::cerr << "Optimization Error: Division by zero.\n";
-                semanticErrors++;
-                continue;
+                if (instruction.op != "/" || b != 0) {
+                    instruction.arg1 = std::to_string(result);
+                    instruction.arg2.clear();
+                    instruction.op = "=";
+                }
             }
-
-            result = left / right;
-        }
-        else {
-            canFold = false;
-        }
-
-        if (canFold) {
-            std::ostringstream output;
-            output << std::setprecision(15) << result;
-
-            instruction.arg1 = output.str();
-            instruction.op = "";
-            instruction.arg2 = "";
         }
     }
-
-    std::cout << "Constant folding completed.\n";
 }
 
-// Generate executable C++ target code.
-void Compiler::generateTargetCode(const std::string& filename)
-{
-    std::ofstream output(filename);
+void Compiler::generateTargetCode(const std::string& filename) {
+    std::ofstream out(filename);
 
-    if (!output.is_open()) {
-        std::cerr << "Error: Could not create target file.\n";
+    if (!out) {
+        std::cerr << "Could not create target file.\n";
         return;
     }
 
-    output << "#include <iostream>\n";
-    output << "using namespace std;\n\n";
-    output << "int main() {\n";
+    out << "#include <iostream>\n";
+    out << "int main() {\n";
 
-    // Declare source-program variables.
     for (const auto& entry : symbols) {
         const Symbol& symbol = entry.second;
+        std::string type = symbol.type == "float" ? "float" : "int";
 
-        if (symbol.type == "int") {
-            output << "    int " << symbol.name << " = 0;\n";
-        }
-        else {
-            output << "    double " << symbol.name << " = 0.0;\n";
+        if (symbol.arraySize > 0) {
+            out << "    " << type << " " << symbol.name
+                << "[" << symbol.arraySize << "] = {};\n";
+        } else {
+            out << "    " << type << " " << symbol.name << " = {};\n";
         }
     }
 
-    // Declare temporary variables.
     for (int i = 1; i <= temporaryCount; i++) {
-        output << "    double temp" << i << " = 0.0;\n";
+        out << "    double t" << i << " = 0;\n";
     }
 
-    output << "\n";
-
-    // Translate TAC instructions into C++ statements.
     for (const auto& instruction : tac) {
-
-        if (instruction.op.empty()) {
-            output << "    "
-                   << instruction.result
-                   << " = "
-                   << instruction.arg1
-                   << ";\n";
-        }
-        else if (instruction.op == "print") {
-            output << "    cout << "
-                   << instruction.arg1
-                   << " << endl;\n";
-        }
-        else {
-            output << "    "
-                   << instruction.result
-                   << " = "
-                   << instruction.arg1
-                   << " "
-                   << instruction.op
-                   << " "
-                   << instruction.arg2
-                   << ";\n";
+        if (instruction.op == "label") {
+            out << instruction.result << ":\n";
+        } else if (instruction.op == "goto") {
+            out << "    goto " << instruction.result << ";\n";
+        } else if (instruction.op == "ifFalse") {
+            out << "    if (!(" << instruction.arg1 << ")) goto "
+                << instruction.result << ";\n";
+        } else if (instruction.op == "print") {
+            out << "    std::cout << " << instruction.arg1 << " << std::endl;\n";
+        } else if (instruction.op == "=") {
+            out << "    " << instruction.result << " = "
+                << instruction.arg1 << ";\n";
+        } else if (instruction.op == "array") {
+            out << "    " << instruction.result << " = "
+                << instruction.arg1 << "[" << instruction.arg2 << "];\n";
+        } else {
+            out << "    " << instruction.result << " = "
+                << instruction.arg1 << " " << instruction.op << " "
+                << instruction.arg2 << ";\n";
         }
     }
 
-    output << "\n    return 0;\n";
-    output << "}\n";
-
-    output.close();
-
-    std::cout << "Target C++ code generated: "
-              << filename << "\n";
+    out << "    return 0;\n";
+    out << "}\n";
 }
+
+
+
