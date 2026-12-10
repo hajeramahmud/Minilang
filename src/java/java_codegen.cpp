@@ -336,3 +336,67 @@ extern "C" void tacOptimizeDisplay(void)
         cout << "Target Java code generation failed!\n";
     }
 }
+extern "C" void tacArrayDeclare(const char *name, int type)
+{
+    if (name == NULL) return;
+
+    string javaType = (type == 0) ? "int" : "float";
+
+    generator.emit("ARRAY_DECL|" + javaType + "|" + name);
+}
+
+extern "C" void tacArrayInitialize(
+    const char *name,
+    const char *values)
+{
+    if (name == NULL || values == NULL) return;
+
+    generator.emit(
+        "ARRAY_INIT|" + string(name) + "|" + string(values)
+    );
+}
+
+extern "C" void tacArraySet(
+    const char *name,
+    const char *index,
+    const char *value)
+{
+    if (!name || !index || !value) return;
+
+    generator.emit(
+        "ARRAY_SET|" + string(name) + "|" +
+        string(index) + "|" + string(value)
+    );
+}
+
+extern "C" char *tacArrayGet(
+    const char *name,
+    const char *index,
+    int type)
+{
+    if (!name || !index) return NULL;
+
+    string temp = generator.newTemp();
+    generator.registerVariableType(temp, type);
+
+    generator.emit(
+        "ARRAY_GET|" + temp + "|" +
+        string(name) + "|" + string(index)
+    );
+
+    return copyString(temp);
+}
+
+extern "C" char *tacArrayLength(const char *name)
+{
+    if (!name) return NULL;
+
+    string temp = generator.newTemp();
+    generator.registerVariableType(temp, 0);
+
+    generator.emit(
+        "ARRAY_LENGTH|" + temp + "|" + string(name)
+    );
+
+    return copyString(temp);
+}

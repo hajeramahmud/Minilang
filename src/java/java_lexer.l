@@ -76,6 +76,7 @@ CHAR_LITERAL \'([^\\'\n]|\\[\\'nrt])\'
 "}"                     { return RBRACE; }
 "["                     { return LBRACKET; }
 "]"                     { return RBRACKET; }
+"."                     { return DOT; }
 ";"                     { return SEMICOLON; }
 ","                     { return COMMA; }
 
